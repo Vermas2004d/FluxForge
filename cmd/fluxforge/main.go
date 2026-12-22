@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
 
 	"log"
 
@@ -10,14 +11,17 @@ import (
 )
 
 func main() {
-	scanCmd := flag.NewFlagSet("scan", flag.ExitOnError)
-	path := scanCmd.String("path", "", "Directory to scan")
-
-	if len(flag.Args()) == 0 || flag.Args()[0] != "scan" {
+	if len(os.Args) < 2 || os.Args[1] != "scan" {
 		log.Fatal("Usage: fluxforge scan --path <directory>")
 	}
 
-	scanCmd.Parse(flag.Args()[1:])
+	scanCmd := flag.NewFlagSet("scan", flag.ExitOnError)
+	path := scanCmd.String("path", "", "Directory to scan")
+
+	err := scanCmd.Parse(os.Args[2:])
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if *path == "" {
 		log.Fatal("Please provide a directory path")
@@ -29,9 +33,8 @@ func main() {
 	}
 
 	for _, file := range files {
-		fmt.Println(file) 
+		fmt.Println(file)
 	}
 
 	fmt.Printf("\nTotal files found: %d\n", len(files))
 }
-
