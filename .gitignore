@@ -1,0 +1,56 @@
+
+# Go binaries and executables
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/bin/
+/dist/
+
+# Go workspace
+go.work
+go.work.sum
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+
+# IDE and editor files
+.vscode/
+.idea/
+*.iml
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Test and profiling outputs
+coverage.out
+coverage.html
+*.prof
+*.pprof
+
+# Generated processing data
+data/input/
+data/output/
+data/temp/
+
+# Local configuration
+config.local.yaml
+config.local.json
