@@ -1,6 +1,5 @@
 package main
 
-// just for the testing
 
 import (
 	"flag"
