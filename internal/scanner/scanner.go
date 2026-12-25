@@ -2,12 +2,16 @@ package scanner
 
 import (
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/Vermas2004d/fileforge/internal/models"
 )
+
+const batchSize = 128
 
 func validatePath(path string) (string, error) {
 	if path == "" {
@@ -37,6 +41,72 @@ func validatePath(path string) (string, error) {
 
 }
 
+func walkBatched(
+	path string,
+	visit fs.WalkDirFunc,
+) error {
+	info, err := os.Lstat(path)
+
+	if err != nil {
+		return visit(path, nil, err)
+	}
+
+	entry := fs.FileInfoToDirEntry(info)
+
+	return walkEntry(path, entry, visit)
+}
+
+func walkEntry(
+	path string,
+	entry fs.DirEntry,
+	visit fs.WalkDirFunc,
+) error {
+
+	if err := visit(path, entry, nil); err != nil {
+		return err
+	}
+
+	if !entry.IsDir() {
+		return nil
+	}
+
+	dir, err := os.Open(path)
+
+	if err != nil {
+		return visit(path, entry, err)
+	}
+
+	defer dir.Close()
+
+	for {
+
+		entries, readErr := dir.ReadDir(batchSize)
+
+		for _, child := range entries {
+			childPath := filepath.Join(
+				path,
+				child.Name(),
+			)
+
+			if err := walkEntry(
+				childPath,
+				child,
+				visit,
+			); err != nil {
+				return err
+			}
+		}
+
+		if readErr == io.EOF {
+			return nil
+		}
+
+		if readErr != nil {
+			return visit(path, entry, readErr)
+		}
+	}
+}
+
 func Scan(path string, onFile func(models.FileInfo) error, onError func(error)) (models.ScanResult, error) {
 
 	startTime := time.Now()
@@ -50,7 +120,7 @@ func Scan(path string, onFile func(models.FileInfo) error, onError func(error)) 
 		return result, err
 	}
 
-	err = filepath.WalkDir(validatedPath, func(
+	err = walkBatched(validatedPath, func(
 		currentPath string,
 		entry os.DirEntry,
 		walkErr error,
