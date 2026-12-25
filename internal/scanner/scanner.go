@@ -2,9 +2,11 @@ package scanner
 
 import (
 	"fmt"
-	"github.com/Vermas2004d/fileforge/internal/models"
 	"os"
 	"path/filepath"
+	"time"
+
+	"github.com/Vermas2004d/fileforge/internal/models"
 )
 
 func validatePath(path string) (string, error) {
@@ -35,15 +37,19 @@ func validatePath(path string) (string, error) {
 
 }
 
-func Scan(path string) ([]models.FileInfo, []error, error) {
+func Scan(path string) ([]models.FileInfo, models.ScanResult, []error, error) {
+
+	startTime := time.Now()
 
 	var files []models.FileInfo
 	var scanErrors []error
+	var result models.ScanResult
 
 	validatedPath, err := validatePath(path)
 
 	if err != nil {
-		return nil, nil, err
+		result.Duration = time.Since(startTime)
+		return nil, result, nil, err
 	}
 
 	err = filepath.WalkDir(validatedPath, func(
@@ -57,11 +63,14 @@ func Scan(path string) ([]models.FileInfo, []error, error) {
 				return walkErr
 			}
 
+			result.TotalErrors++
+
 			scanErrors = append(scanErrors, fmt.Errorf("cannot access %s: %w", currentPath, walkErr))
 			return nil
 		}
 
 		if entry.IsDir() {
+			result.TotalDirectories++
 			return nil
 		}
 
@@ -69,11 +78,15 @@ func Scan(path string) ([]models.FileInfo, []error, error) {
 
 		if err != nil {
 
+			result.TotalErrors++
+
 			scanErrors = append(scanErrors, fmt.Errorf("cannot retrieve metadata for %s: %w", currentPath, err))
+
 			return nil
 		}
 
 		if !info.Mode().IsRegular() {
+			result.SkippedEntries++
 			return nil
 		}
 
@@ -89,8 +102,13 @@ func Scan(path string) ([]models.FileInfo, []error, error) {
 
 		files = append(files, file)
 
+		result.TotalFiles++
+		result.TotalBytes += info.Size()
+
 		return nil
 	})
 
-	return files, scanErrors, err
+	result.Duration = time.Since(startTime)
+
+	return files, result, scanErrors, err
 }

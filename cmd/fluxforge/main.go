@@ -27,7 +27,7 @@ func main() {
 		log.Fatal("Please provide a directory path")
 	}
 
-	files, scanErrors, err := scanner.Scan(*path)
+	files, result, scanErrors, err := scanner.Scan(*path)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -47,10 +47,25 @@ func main() {
 		fmt.Fprintf(os.Stderr, "[WARNING] %v\n", scanErr)
 	}
 
-	fmt.Printf("\nTotal files found: %d\n", len(files))
-	fmt.Printf("Total errors: %d\n", len(scanErrors))
+	fmt.Println("\n========== SCAN SUMMARY ==========")
 
-	if len(scanErrors) > 0 {
+	fmt.Printf("Total Files: %d\n", result.TotalFiles)
+	fmt.Printf("Total Directories: %d\n", result.TotalDirectories)
+	fmt.Printf("Total Size: %d bytes\n", result.TotalBytes)
+	fmt.Printf("Total Errors: %d\n", result.TotalErrors)
+	fmt.Printf("Skipped Entries: %d\n", result.SkippedEntries)
+	fmt.Printf("Duration: %s\n", result.Duration)
+
+	if result.Duration.Seconds() > 0 {
+		throughput := float64(result.TotalFiles) /
+			result.Duration.Seconds()
+
+		fmt.Printf("Files Per Second: %.2f\n", throughput)
+	}
+
+	fmt.Println("==================================")
+
+	if result.TotalErrors > 0 {
 		fmt.Fprintln(os.Stderr, "Scan partially completed")
 		os.Exit(1)
 	}
