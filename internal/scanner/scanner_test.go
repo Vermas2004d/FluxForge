@@ -1,1 +1,1 @@
-package scanner 
+package scanner

@@ -1,6 +1,5 @@
 package main
 
-
 import (
 	"flag"
 	"fmt"
@@ -34,7 +33,12 @@ func main() {
 	}
 
 	for _, file := range files {
-		fmt.Println(file)
+		fmt.Printf("Name: %s\n", file.Name)
+		fmt.Printf("Path: %s\n", file.Path)
+		fmt.Printf("Size: %d bytes\n", file.Size)
+		fmt.Printf("Extension: %s\n", file.Extension)
+		fmt.Printf("Modified At: %v\n", file.ModifiedAt)
+		fmt.Println("-------------------------")
 	}
 
 	fmt.Printf("\nTotal files found: %d\n", len(files))
