@@ -37,7 +37,7 @@ func validatePath(path string) (string, error) {
 
 }
 
-func Scan(path string, onFile func(models.FileInfo) error, onError func(error), ) (models.ScanResult, error) {
+func Scan(path string, onFile func(models.FileInfo) error, onError func(error)) (models.ScanResult, error) {
 
 	startTime := time.Now()
 
@@ -47,7 +47,7 @@ func Scan(path string, onFile func(models.FileInfo) error, onError func(error), 
 
 	if err != nil {
 		result.Duration = time.Since(startTime)
-		return result, err 
+		return result, err
 	}
 
 	err = filepath.WalkDir(validatedPath, func(
@@ -64,44 +64,42 @@ func Scan(path string, onFile func(models.FileInfo) error, onError func(error), 
 			result.TotalErrors++
 
 			if onError != nil {
-				onError(fmt.Errorf("cannot access %s: %w", currentPath, walkErr,
-				))
+				onError(fmt.Errorf("cannot access %s: %w", currentPath, walkErr))
 			}
 
-			return nil 
+			return nil
 		}
 
 		if entry.IsDir() {
 			result.TotalDirectories++
-			return nil 
+			return nil
 		}
 
 		info, err := entry.Info()
 
 		if err != nil {
 
-			result.TotalErrors++ 
+			result.TotalErrors++
 
 			if onError != nil {
-				onError(fmt.Errorf("cannot retrieve metadata for %s: %w", currentPath, err,
-				))
+				onError(fmt.Errorf("cannot retrieve metadata for %s: %w", currentPath, err))
 			}
-			return nil 
+			return nil
 		}
 
 		if !info.Mode().IsRegular() {
 			result.SkippedEntries++
-			return nil 
+			return nil
 		}
 
 		file := models.FileInfo{
-			Path: currentPath,
-			Name: info.Name(),
-			Size: info.Size(),
-			Extension: filepath.Ext(info.Name()),
+			Path:        currentPath,
+			Name:        info.Name(),
+			Size:        info.Size(),
+			Extension:   filepath.Ext(info.Name()),
 			Permissions: info.Mode().Perm().String(),
-			FileType: "regular",
-			ModifiedAt: info.ModTime(),
+			FileType:    "regular",
+			ModifiedAt:  info.ModTime(),
 		}
 
 		if onFile != nil {
@@ -117,10 +115,10 @@ func Scan(path string, onFile func(models.FileInfo) error, onError func(error), 
 		result.TotalFiles++
 		result.TotalBytes += info.Size()
 
-		return nil 
+		return nil
 	})
 
 	result.Duration = time.Since(startTime)
 
-	return result, err 
+	return result, err
 }
