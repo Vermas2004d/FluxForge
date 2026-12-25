@@ -2,9 +2,11 @@ package scanner
 
 import (
 	"fmt"
-	"github.com/Vermas2004d/fileforge/internal/models"
 	"os"
 	"path/filepath"
+	"time"
+
+	"github.com/Vermas2004d/fileforge/internal/models"
 )
 
 func validatePath(path string) (string, error) {
@@ -35,51 +37,78 @@ func validatePath(path string) (string, error) {
 
 }
 
-func Scan(path string) ([]models.FileInfo, error) {
+func Scan(path string) ([]models.FileInfo, models.ScanResult, []error, error) {
+
+	startTime := time.Now()
+
+	var files []models.FileInfo
+	var scanErrors []error
+	var result models.ScanResult
 
 	validatedPath, err := validatePath(path)
 
 	if err != nil {
-		return nil, err
+		result.Duration = time.Since(startTime)
+		return nil, result, nil, err
 	}
-
-	var files []models.FileInfo
 
 	err = filepath.WalkDir(validatedPath, func(
 		currentPath string,
 		entry os.DirEntry,
-		err error,
+		walkErr error,
 	) error {
-		if err != nil {
-			return err
+
+		if walkErr != nil {
+			if currentPath == validatedPath {
+				return walkErr
+			}
+
+			result.TotalErrors++
+
+			scanErrors = append(scanErrors, fmt.Errorf("cannot access %s: %w", currentPath, walkErr))
+			return nil
 		}
 
 		if entry.IsDir() {
+			result.TotalDirectories++
 			return nil
 		}
 
 		info, err := entry.Info()
 
 		if err != nil {
-			return err
+
+			result.TotalErrors++
+
+			scanErrors = append(scanErrors, fmt.Errorf("cannot retrieve metadata for %s: %w", currentPath, err))
+
+			return nil
 		}
 
 		if !info.Mode().IsRegular() {
+			result.SkippedEntries++
 			return nil
 		}
 
 		file := models.FileInfo{
-			Path:       currentPath,
-			Name:       info.Name(),
-			Size:       info.Size(),
-			Extension:  filepath.Ext(info.Name()),
-			ModifiedAt: info.ModTime(),
+			Path:        currentPath,
+			Name:        info.Name(),
+			Size:        info.Size(),
+			Extension:   filepath.Ext(info.Name()),
+			Permissions: info.Mode().Perm().String(),
+			FileType:    "regular",
+			ModifiedAt:  info.ModTime(),
 		}
 
 		files = append(files, file)
 
+		result.TotalFiles++
+		result.TotalBytes += info.Size()
+
 		return nil
 	})
 
-	return files, err
+	result.Duration = time.Since(startTime)
+
+	return files, result, scanErrors, err
 }
