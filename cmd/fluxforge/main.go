@@ -3,14 +3,15 @@ package main
 import (
 	"flag"
 	"fmt"
+	"log"
 	"os"
 
-	"log"
-
+	"github.com/Vermas2004d/fileforge/internal/models"
 	"github.com/Vermas2004d/fileforge/internal/scanner"
 )
 
 func main() {
+
 	if len(os.Args) < 2 || os.Args[1] != "scan" {
 		log.Fatal("Usage: fluxforge scan --path <directory>")
 	}
@@ -27,26 +28,43 @@ func main() {
 		log.Fatal("Please provide a directory path")
 	}
 
-	files, result, scanErrors, err := scanner.Scan(*path)
+	// Callback-based scanning
+	result, err := scanner.Scan(
+		*path,
+
+		func(file models.FileInfo) error {
+
+			_, err := fmt.Fprintf(os.Stdout,
+				"Name: %s\n"+
+					"Path: %s\n"+
+					"Size: %d bytes\n"+
+					"Extension: %s\n"+
+					"Modified At: %v\n"+
+					"Permissions: %s\n"+
+					"File Type: %s\n"+
+					"-------------------------\n",
+				file.Name,
+				file.Path,
+				file.Size,
+				file.Extension,
+				file.ModifiedAt,
+				file.Permissions,
+				file.FileType,
+			)
+
+			return err
+		},
+
+		func(scanErr error) {
+			fmt.Fprintf(os.Stderr, "[WARNING] %v\n", scanErr)
+		},
+	)
+
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	for _, file := range files {
-		fmt.Printf("Name: %s\n", file.Name)
-		fmt.Printf("Path: %s\n", file.Path)
-		fmt.Printf("Size: %d bytes\n", file.Size)
-		fmt.Printf("Extension: %s\n", file.Extension)
-		fmt.Printf("Modified At: %v\n", file.ModifiedAt)
-		fmt.Printf("Permissions: %s\n", file.Permissions)
-		fmt.Printf("File Type: %s\n", file.FileType)
-		fmt.Println("-------------------------")
-	}
-
-	for _, scanErr := range scanErrors {
-		fmt.Fprintf(os.Stderr, "[WARNING] %v\n", scanErr)
-	}
-
+	// Scan summary
 	fmt.Println("\n========== SCAN SUMMARY ==========")
 
 	fmt.Printf("Total Files: %d\n", result.TotalFiles)
