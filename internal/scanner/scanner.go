@@ -69,11 +69,13 @@ func Scan(path string) ([]models.FileInfo, error) {
 		}
 
 		file := models.FileInfo{
-			Path:       currentPath,
-			Name:       info.Name(),
-			Size:       info.Size(),
-			Extension:  filepath.Ext(info.Name()),
-			ModifiedAt: info.ModTime(),
+			Path:        currentPath,
+			Name:        info.Name(),
+			Size:        info.Size(),
+			Extension:   filepath.Ext(info.Name()),
+			Permissions: info.Mode().Perm().String(),
+			FileType:    "regular",
+			ModifiedAt:  info.ModTime(),
 		}
 
 		files = append(files, file)

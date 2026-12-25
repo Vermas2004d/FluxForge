@@ -38,6 +38,8 @@ func main() {
 		fmt.Printf("Size: %d bytes\n", file.Size)
 		fmt.Printf("Extension: %s\n", file.Extension)
 		fmt.Printf("Modified At: %v\n", file.ModifiedAt)
+		fmt.Printf("Permissions: %s\n", file.Permissions)
+		fmt.Printf("File Type: %s\n", file.FileType)
 		fmt.Println("-------------------------")
 	}
 
