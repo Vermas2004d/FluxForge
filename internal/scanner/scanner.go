@@ -1,16 +1,51 @@
 package scanner
 
 import (
+	"fmt"
+	"github.com/Vermas2004d/fileforge/internal/models"
 	"os"
 	"path/filepath"
-
-	"github.com/Vermas2004d/fileforge/internal/models"
 )
 
+func validatePath(path string) (string, error) {
+	if path == "" {
+		return "", fmt.Errorf("directory path cannot be empty")
+	}
+
+	absolutePath, err := filepath.Abs(path)
+
+	if err != nil {
+		return "", fmt.Errorf("invalid path: %w", err)
+	}
+
+	info, err := os.Lstat(absolutePath)
+
+	if err != nil {
+		return "", fmt.Errorf("cannot access path: %w", err)
+	}
+
+	if !info.IsDir() {
+		return "", fmt.Errorf(
+			"path must be a directory: %s",
+			absolutePath,
+		)
+	}
+
+	return absolutePath, nil
+
+}
+
 func Scan(path string) ([]models.FileInfo, error) {
+
+	validatedPath, err := validatePath(path)
+
+	if err != nil {
+		return nil, err
+	}
+
 	var files []models.FileInfo
 
-	err := filepath.WalkDir(path, func(
+	err = filepath.WalkDir(validatedPath, func(
 		currentPath string,
 		entry os.DirEntry,
 		err error,
