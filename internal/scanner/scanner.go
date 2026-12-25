@@ -35,23 +35,30 @@ func validatePath(path string) (string, error) {
 
 }
 
-func Scan(path string) ([]models.FileInfo, error) {
+func Scan(path string) ([]models.FileInfo, []error, error) {
+
+	var files []models.FileInfo
+	var scanErrors []error
 
 	validatedPath, err := validatePath(path)
 
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-
-	var files []models.FileInfo
 
 	err = filepath.WalkDir(validatedPath, func(
 		currentPath string,
 		entry os.DirEntry,
-		err error,
+		walkErr error,
 	) error {
-		if err != nil {
-			return err
+
+		if walkErr != nil {
+			if currentPath == validatedPath {
+				return walkErr
+			}
+
+			scanErrors = append(scanErrors, fmt.Errorf("cannot access %s: %w", currentPath, walkErr))
+			return nil
 		}
 
 		if entry.IsDir() {
@@ -61,7 +68,9 @@ func Scan(path string) ([]models.FileInfo, error) {
 		info, err := entry.Info()
 
 		if err != nil {
-			return err
+
+			scanErrors = append(scanErrors, fmt.Errorf("cannot retrieve metadata for %s: %w", currentPath, err))
+			return nil
 		}
 
 		if !info.Mode().IsRegular() {
@@ -83,5 +92,5 @@ func Scan(path string) ([]models.FileInfo, error) {
 		return nil
 	})
 
-	return files, err
+	return files, scanErrors, err
 }

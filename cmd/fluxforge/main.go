@@ -27,7 +27,7 @@ func main() {
 		log.Fatal("Please provide a directory path")
 	}
 
-	files, err := scanner.Scan(*path)
+	files, scanErrors, err := scanner.Scan(*path)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -43,5 +43,15 @@ func main() {
 		fmt.Println("-------------------------")
 	}
 
+	for _, scanErr := range scanErrors {
+		fmt.Fprintf(os.Stderr, "[WARNING] %v\n", scanErr)
+	}
+
 	fmt.Printf("\nTotal files found: %d\n", len(files))
+	fmt.Printf("Total errors: %d\n", len(scanErrors))
+
+	if len(scanErrors) > 0 {
+		fmt.Fprintln(os.Stderr, "Scan partially completed")
+		os.Exit(1)
+	}
 }
