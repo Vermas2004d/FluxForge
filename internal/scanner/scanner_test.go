@@ -172,7 +172,7 @@ func TestScanMultipleBatches(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if result.TotalFiles != result.TotalFiles {
+	if result.TotalFiles != totalFiles {
 		t.Errorf("expected %d files, got %d", totalFiles, result.TotalFiles)
 	}
 
@@ -180,8 +180,8 @@ func TestScanMultipleBatches(t *testing.T) {
 		t.Errorf("expected %d unique paths, got %d", totalFiles, len(seen))
 	}
 
-	if result.TotalBytes != result.TotalFiles*4 {
-		t.Errorf("expected %d unique paths, got %d", result.TotalBytes)
+	if result.TotalBytes != totalFiles*4 {
+		t.Errorf("incorrect total size: %d", result.TotalBytes)
 	}
 }
 
