@@ -10,14 +10,22 @@ import (
 	"github.com/Vermas2004d/fileforge/internal/scanner"
 )
 
+
+
 func main() {
 
 	if len(os.Args) < 2 || os.Args[1] != "scan" {
-		log.Fatal("Usage: fluxforge scan --path <directory>")
+		log.Fatal("Usage: fluxforge scan --path <directory> [--summary-only]")
 	}
 
 	scanCmd := flag.NewFlagSet("scan", flag.ExitOnError)
 	path := scanCmd.String("path", "", "Directory to scan")
+
+	summaryOnly := scanCmd.Bool(
+		"summary-only",
+		false,
+		"Display only the scan summary",
+	)
 
 	err := scanCmd.Parse(os.Args[2:])
 	if err != nil {
@@ -33,6 +41,10 @@ func main() {
 		*path,
 
 		func(file models.FileInfo) error {
+
+			if *summaryOnly {
+				return nil 
+			}
 
 			_, err := fmt.Fprintf(os.Stdout,
 				"Name: %s\n"+
